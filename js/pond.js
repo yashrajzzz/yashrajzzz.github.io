@@ -1,7 +1,9 @@
 (() => {
 const cv = document.getElementById("pond"), padCv = document.getElementById("pads"), pc = padCv.getContext("2d");
 const sc = document.createElement("canvas"), ctx = sc.getContext("2d");
-const gl = cv.getContext("webgl", { antialias: false });
+// the water shader needs full-precision floats; on a GPU without them it would draw blocky noise, so fall back to the flat pond
+const probe = document.createElement("canvas").getContext("webgl"), highp = !!probe && (probe.getShaderPrecisionFormat(probe.FRAGMENT_SHADER, probe.HIGH_FLOAT) || { precision: 0 }).precision > 0;
+const gl = highp ? cv.getContext("webgl", { antialias: false }) : null;
 const flat = gl ? null : cv.getContext("2d");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -241,7 +243,7 @@ if (gl) {
   const prog = gl.createProgram();
   gl.attachShader(prog, make(gl.VERTEX_SHADER, "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));
   gl.attachShader(prog, make(gl.FRAGMENT_SHADER, `
-precision mediump float;
+precision highp float;
 uniform sampler2D fishTex, stoneTex; uniform vec2 res, size; uniform float time, dark;
 uniform vec3 shallow, deep, page; uniform vec3 rip[10];
 vec2 hash(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
